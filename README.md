@@ -8,7 +8,10 @@
 robotics_study/
 ├── README.md
 ├── requirements.txt
+├── docs/                     # GitHub Pages 3D 웹 가상 실험실 (PC/모바일 브라우저 지원)
+│   └── index.html            # 3D 회전 & SO(3) 인터랙티브 시뮬레이터
 ├── 01_kinematics_dynamics/   # 기구학(FK/IK), 자코비안, 동역학(Euler-Lagrange)
+│   ├── rotation_conversions.py
 │   └── two_link_arm.py
 ├── 02_classical_control/     # PID, LQR, 상태공간 제어, 칼만 필터
 │   └── cartpole_lqr.py

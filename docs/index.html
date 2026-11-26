@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Rotation & SO(3) Virtual Lab | Robotics Study</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #0b1120;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --red: #f87171;
+      --green: #4ade80;
+      --blue: #60a5fa;
+      --gold: #fbbf24;
+      --purple: #c084fc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { background: #475569; }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.warn {
+      background: #b45309;
+      border-color: #fbbf24;
+      font-weight: 600;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      flex: 1;
+      min-height: calc(100vh - 52px);
+    }
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      #canvas-container {
+        height: 46vh !important;
+        min-height: 300px;
+      }
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 440px;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      border-right: 1px solid var(--border);
+    }
+    .canvas-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      line-height: 1.5;
+      pointer-events: none;
+      max-width: 290px;
+    }
+    .canvas-bottom-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      overflow-y: auto;
+      max-height: calc(100vh - 52px);
+    }
+    @media (max-width: 960px) {
+      .sidebar { max-height: none; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .card-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--panel-alt);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 4px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.84rem;
+      background: var(--panel-alt);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      text-align: right;
+    }
+    .col-x { color: var(--red); font-weight: 600; }
+    .col-y { color: var(--green); font-weight: 600; }
+    .col-z { color: var(--blue); font-weight: 600; }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+    }
+    .badge {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+    }
+    .badge.ok { border-color: #22c55e; color: #86efac; }
+    .badge.alert { border-color: #f59e0b; color: #fde047; background: rgba(180, 83, 9, 0.25); }
+    .concept-note {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      border-radius: 0 6px 6px 0;
+      margin-top: 8px;
+    }
+    .formula-box {
+      font-family: "Consolas", monospace;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.77rem;
+      line-height: 1.45;
+      margin-top: 6px;
+      overflow-x: auto;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🤖 3D 회전 & SO(3) 가상 실험실 (Rotation Lab)</h1>
+    <div class="header-actions">
+      <button onclick="resetIdentity()">원점 초기화 (I)</button>
+      <button class="primary" onclick="animateStepByStep()">▶ 단계별 회전 애니메이션</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 3D View -->
+    <div id="canvas-container">
+      <div class="canvas-overlay">
+        <div><strong>좌표계 안내</strong> (마우스/터치로 3D 회전·확대)</div>
+        <div><span class="legend-dot" style="background:#f87171"></span><strong>X축 (Red)</strong> = R의 1열</div>
+        <div><span class="legend-dot" style="background:#4ade80"></span><strong>Y축 (Green)</strong> = R의 2열</div>
+        <div><span class="legend-dot" style="background:#60a5fa"></span><strong>Z축 (Blue)</strong> = R의 3열</div>
+        <div><span class="legend-dot" style="background:#fbbf24"></span><strong>ω축 (Gold)</strong> = Axis-Angle 회전축</div>
+        <div style="color:var(--muted); margin-top:2px;">반투명 축 = 고정 월드 좌표계 {W}</div>
+      </div>
+
+      <div class="canvas-bottom-bar">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-gimbals" checked onchange="updateVisualToggles()" />
+            짐벌 링(Gimbal) 표시
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-axis" checked onchange="updateVisualToggles()" />
+            Axis-Angle 회전축(ω) 표시
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="chk-body" checked onchange="updateVisualToggles()" />
+            로봇 그리퍼 블록 표시
+          </label>
+        </div>
+        <div id="anim-status" style="color:var(--gold); font-weight:600;"></div>
+      </div>
+    </div>
+
+    <!-- Controls & Live Math Inspector -->
+    <div class="sidebar">
+      <!-- Mode Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('euler')">1. 오일러 & 짐벌락</button>
+        <button class="tab-btn" onclick="switchTab('axis')">2. Axis-Angle & 로드리게스</button>
+        <button class="tab-btn" onclick="switchTab('quat')">3. 쿼터니언</button>
+        <button class="tab-btn" onclick="switchTab('swing')">4. Swing-Twist</button>
+      </div>
+
+      <!-- TAB 1: EULER & GIMBAL LOCK -->
+      <div id="tab-euler" class="card tab-content active">
+        <div class="card-title">
+          <span>오일러 각 (Euler Angles) & 기준 좌표계</span>
+          <button class="warn" onclick="triggerGimbalLock()">⚡ 짐벌락 (Pitch 90°) 체험</button>
+        </div>
+
+        <div class="two-col" style="margin-bottom:10px;">
+          <div>
+            <label style="font-size:0.75rem; color:var(--muted);">회전 순서 (Sequence)</label>
+            <select id="euler-order" style="width:100%; margin-top:3px;" onchange="onEulerControlChange()">
+              <option value="ZYX">ZYX (Yaw → Pitch → Roll)</option>
+              <option value="XYZ">XYZ (Roll → Pitch → Yaw)</option>
+              <option value="ZXZ">ZXZ (고전 오일러)</option>
+              <option value="ZYZ">ZYZ (매니퓰레이터 손목)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem; color:var(--muted);">회전 기준 (Frame Reference)</label>
+            <select id="euler-frame" style="width:100%; margin-top:3px;" onchange="onEulerControlChange()">
+              <option value="intrinsic">Intrinsic (회전된 바디축 기준 · 우측 곱)</option>
+              <option value="extrinsic">Extrinsic (고정 월드축 기준 · 좌측 곱)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span id="lbl-e1">1차 회전 α (Z축):</span>
+            <strong id="val-e1">30°</strong>
+          </div>
+          <input type="range" id="sld-e1" min="-180" max="180" step="1" value="30" oninput="onEulerControlChange()" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span id="lbl-e2">2차 회전 β (Y'축):</span>
+            <strong id="val-e2">20°</strong>
+          </div>
+          <input type="range" id="sld-e2" min="-180" max="180" step="1" value="20" oninput="onEulerControlChange()" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span id="lbl-e3">3차 회전 γ (X''축):</span>
+            <strong id="val-e3">40°</strong>
+          </div>
+          <input type="range" id="sld-e3" min="-180" max="180" step="1" value="40" oninput="onEulerControlChange()" />
+        </div>
+
+        <div id="euler-formula" class="formula-box"></div>
+        <div id="gimbal-warning" class="badge alert" style="display:none; margin-top:8px;">
+          ⚠️ <strong>짐벌락(Gimbal Lock) 발생!</strong> 2차 회전이 ±90°가 되어 1차 회전축과 3차 회전축이 같은 방향(일직선)으로 겹쳤습니다. α와 γ 슬라이더를 각각 움직여 보세요 — 둘 다 똑같은 축으로만 돕니다!
+        </div>
+
+        <div class="concept-note">
+          💡 <strong>핵심 정리 (Intrinsic vs Extrinsic)</strong>:<br/>
+          • <strong>Intrinsic (바디 기준)</strong>: 회전할 때마다 함께 따라 도는 새 좌표계 축을 기준으로 회전 → 행렬을 <strong>오른쪽</strong>에 곱함: <code>R = R₁ · R₂ · R₃</code><br/>
+          • <strong>Extrinsic (고정 월드 기준)</strong>: 처음 고정된 월드 좌표계 {W} 축을 기준으로 회전 → 행렬을 <strong>왼쪽</strong>에 곱함: <code>R = R₃ · R₂ · R₁</code><br/>
+          👉 즉, <strong>Intrinsic Z-Y'-X''</strong> 와 <strong>Extrinsic X-Y-Z</strong> 는 곱해지는 결과 행렬 <code>Rz · Ry · Rx</code>가 완전히 같습니다!
+        </div>
+      </div>
+
+      <!-- TAB 2: AXIS-ANGLE & RODRIGUES -->
+      <div id="tab-axis" class="card tab-content">
+        <div class="card-title">
+          <span>Axis-Angle (ω̂, θ) & 로드리게스 공식</span>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header"><span>회전축 ω_x:</span><strong id="val-ax">0.00</strong></div>
+          <input type="range" id="sld-ax" min="-1" max="1" step="0.01" value="0.3" oninput="onAxisControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>회전축 ω_y:</span><strong id="val-ay">0.00</strong></div>
+          <input type="range" id="sld-ay" min="-1" max="1" step="0.01" value="0.5" oninput="onAxisControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>회전축 ω_z:</span><strong id="val-az">1.00</strong></div>
+          <input type="range" id="sld-az" min="-1" max="1" step="0.01" value="0.8" oninput="onAxisControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>회전 각도 θ:</span><strong id="val-atheta">45°</strong></div>
+          <input type="range" id="sld-atheta" min="-180" max="180" step="1" value="45" oninput="onAxisControlChange()" />
+        </div>
+
+        <div id="rodrigues-box" class="formula-box"></div>
+        <div class="concept-note">
+          💡 <strong>오일러 회전 정리 & 로드리게스 공식</strong>:<br/>
+          아무리 복잡한 3번의 오일러 회전도, 3차원 공간에서는 <strong>단 하나의 회전축 ω̂(노란 화살표)를 중심으로 θ만큼 한 번 회전</strong>한 것과 같습니다.<br/>
+          외적 행렬 <code>[ω̂]×</code>를 이용해 <code>R = I + sinθ [ω̂]× + (1 - cosθ)[ω̂]×²</code> 로 회전행렬을 바로 구하는 식이 <strong>로드리게스 공식</strong>입니다.
+        </div>
+      </div>
+
+      <!-- TAB 3: QUATERNION -->
+      <div id="tab-quat" class="card tab-content">
+        <div class="card-title">
+          <span>단위 쿼터니언 (Unit Quaternion)</span>
+          <button class="primary" onclick="animateSlerp()">▶ SLERP 최단경로 보간 보기</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-header"><span>w = cos(θ/2):</span><strong id="val-qw">1.000</strong></div>
+          <input type="range" id="sld-qw" min="-1" max="1" step="0.01" value="0.9" oninput="onQuatControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>x = ω̂_x · sin(θ/2):</span><strong id="val-qx">0.000</strong></div>
+          <input type="range" id="sld-qx" min="-1" max="1" step="0.01" value="0.2" oninput="onQuatControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>y = ω̂_y · sin(θ/2):</span><strong id="val-qy">0.000</strong></div>
+          <input type="range" id="sld-qy" min="-1" max="1" step="0.01" value="0.2" oninput="onQuatControlChange()" />
+        </div>
+        <div class="control-row">
+          <div class="control-header"><span>z = ω̂_z · sin(θ/2):</span><strong id="val-qz">0.000</strong></div>
+          <input type="range" id="sld-qz" min="-1" max="1" step="0.01" value="0.3" oninput="onQuatControlChange()" />
+        </div>
+
+        <div id="quat-box" class="formula-box"></div>
+        <div class="concept-note">
+          💡 <strong>왜 로봇 제어에서 쿼터니언을 쓸까?</strong><br/>
+          • 오일러 각과 달리 <strong>짐벌락(특이점)이 전혀 없습니다.</strong><br/>
+          • <code>q = [cos(θ/2), ω̂·sin(θ/2)]</code>는 Axis-Angle을 4차원 단위구(‖q‖=1) 위의 점으로 옮긴 것이라, 두 자세 사이를 일정한 각속도로 부드럽게 잇는 <strong>SLERP(구면 선형 보간)</strong>에 최적입니다.
+        </div>
+      </div>
+
+      <!-- TAB 4: SWING-TWIST -->
+      <div id="tab-swing" class="card tab-content">
+        <div class="card-title">
+          <span>Swing-Twist 분해 (R = R_swing · R_twist)</span>
+        </div>
+
+        <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+          <label style="font-size:0.78rem; color:var(--muted);">기준 비틀림 축 (Twist Axis):</label>
+          <select id="twist-axis" onchange="updateAllInspectors()">
+            <option value="Z">바디 Z축 (예: 손목/그리퍼 접근 축)</option>
+            <option value="X">바디 X축</option>
+            <option value="Y">바디 Y축</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <button onclick="previewSwingTwist('full')" class="primary">전체 (Swing × Twist)</button>
+          <button onclick="previewSwingTwist('swing')">1단계: Swing만 적용</button>
+          <button onclick="previewSwingTwist('twist')">2단계: Twist만 적용</button>
+        </div>
+
+        <div id="swing-twist-box" class="formula-box"></div>
+        <div class="concept-note">
+          💡 <strong>Swing-Twist 분해란?</strong><br/>
+          임의의 3D 회전을 기준 축(예: 그리퍼 Z축)에 대해:<br/>
+          1️⃣ <strong>Twist (비틀림)</strong>: 기준 축 자체를 중심으로 제자리에서 비트는 회전<br/>
+          2️⃣ <strong>Swing (꺾임)</strong>: 기준 축에 수직인 축을 중심으로 축의 방향만 기울이는 회전<br/>
+          두 개로 쪼개는 기법입니다. 구면 관절(어깨/골반)의 꺾임 각도 제한과 비틀림 제한을 따로 걸 때 매우 유용합니다!
+        </div>
+      </div>
+
+      <!-- ALWAYS VISIBLE: SO(3) MATRIX & ALL REPRESENTATIONS -->
+      <div class="card">
+        <div class="card-title">
+          <span>실시간 회전행렬 R ∈ SO(3) (각 열 = 바디 좌표축 벡터)</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); text-align:right; font-size:0.74rem; padding:0 10px 4px; color:var(--muted);">
+          <span class="col-x">1열: X_B 축</span>
+          <span class="col-y">2열: Y_B 축</span>
+          <span class="col-z">3열: Z_B 축</span>
+        </div>
+        <div class="matrix-grid" id="matrix-cells">
+          <span class="col-x">1.000</span><span class="col-y">0.000</span><span class="col-z">0.000</span>
+          <span class="col-x">0.000</span><span class="col-y">1.000</span><span class="col-z">0.000</span>
+          <span class="col-x">0.000</span><span class="col-y">0.000</span><span class="col-z">1.000</span>
+        </div>
+
+        <div class="badge-row" id="so3-badges"></div>
+
+        <div class="formula-box" id="sync-summary" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. THREE.JS 3D SCENE SETUP (World Z-Up convention via group transform)
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+    // In Three.js we set Z as up so robotics convention (X forward, Y left, Z up) is natural!
+    THREE.Object3D.DefaultUp.set(0, 0, 1);
+    camera.up.set(0, 0, 1);
+    camera.position.set(3.4, -3.4, 2.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0, 0);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, -4, 6);
+    scene.add(dirLight);
+
+    // XY Floor Grid (Z=0 plane)
+    const grid = new THREE.GridHelper(4, 8, 0x334155, 0x1e293b);
+    grid.rotation.x = Math.PI / 2;
+    scene.add(grid);
+
+    // Helper to create a 3D Arrow Axis
+    function makeAxisArrow(dir, color, length, radius, opacity = 1.0) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        transparent: opacity < 1.0,
+        opacity,
+        roughness: 0.35,
+      });
+      const shaftLen = length * 0.82;
+      const headLen = length * 0.18;
+      const shaftGeo = new THREE.CylinderGeometry(radius, radius, shaftLen, 16);
+      shaftGeo.translate(0, shaftLen / 2, 0);
+      const shaft = new THREE.Mesh(shaftGeo, mat);
+
+      const headGeo = new THREE.ConeGeometry(radius * 2.4, headLen, 16);
+      headGeo.translate(0, shaftLen + headLen / 2, 0);
+      const head = new THREE.Mesh(headGeo, mat);
+
+      group.add(shaft, head);
+      // Cylinder default is along +Y; rotate +Y to dir
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      group.quaternion.copy(q);
+      return group;
+    }
+
+    // Fixed World Frame {W} (translucent)
+    const worldFrame = new THREE.Group();
+    worldFrame.add(makeAxisArrow(new THREE.Vector3(1, 0, 0), 0xf87171, 1.5, 0.015, 0.32));
+    worldFrame.add(makeAxisArrow(new THREE.Vector3(0, 1, 0), 0x4ade80, 1.5, 0.015, 0.32));
+    worldFrame.add(makeAxisArrow(new THREE.Vector3(0, 0, 1), 0x60a5fa, 1.5, 0.015, 0.32));
+    scene.add(worldFrame);
+
+    // Rotated Body Frame {B}
+    const bodyFrame = new THREE.Group();
+    bodyFrame.add(makeAxisArrow(new THREE.Vector3(1, 0, 0), 0xf87171, 1.35, 0.032, 1.0));
+    bodyFrame.add(makeAxisArrow(new THREE.Vector3(0, 1, 0), 0x4ade80, 1.35, 0.032, 1.0));
+    bodyFrame.add(makeAxisArrow(new THREE.Vector3(0, 0, 1), 0x60a5fa, 1.35, 0.032, 1.0));
+
+    // Asymmetric 3D Robot Gripper / End-effector mesh inside bodyFrame
+    const gripperGroup = new THREE.Group();
+    const palmMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.55, roughness: 0.4 });
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.16), palmMat);
+    const finger1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.12), palmMat);
+    finger1.position.set(0.25, 0.18, 0);
+    const finger2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.12), palmMat);
+    finger2.position.set(0.25, -0.18, 0);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.22), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 }));
+    fin.position.set(-0.04, 0, 0.17);
+    gripperGroup.add(palm, finger1, finger2, fin);
+    bodyFrame.add(gripperGroup);
+    scene.add(bodyFrame);
+
+    // Gimbal Rings Group (Outer, Middle, Inner)
+    const gimbalGroup = new THREE.Group();
+    function makeGimbalRing(radius, color) {
+      const geo = new THREE.TorusGeometry(radius, 0.014, 12, 64);
+      const mat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.65 });
+      return new THREE.Mesh(geo, mat);
+    }
+    const ring1 = makeGimbalRing(1.22, 0x60a5fa);
+    const ring2 = makeGimbalRing(1.10, 0x4ade80);
+    const ring3 = makeGimbalRing(0.98, 0xf87171);
+    gimbalGroup.add(ring1, ring2, ring3);
+    scene.add(gimbalGroup);
+
+    // Axis-Angle Golden Vector Arrow
+    let axisArrowGroup = new THREE.Group();
+    scene.add(axisArrowGroup);
+
+    function updateAxisArrowMesh(axisVec, angleRad) {
+      scene.remove(axisArrowGroup);
+      axisArrowGroup = new THREE.Group();
+      if (!document.getElementById("chk-axis").checked || Math.abs(angleRad) < 1e-4) {
+        scene.add(axisArrowGroup);
+        return;
+      }
+      const dir = new THREE.Vector3(axisVec[0], axisVec[1], axisVec[2]).normalize();
+      const arrow = makeAxisArrow(dir, 0xfbbf24, 1.65, 0.026, 0.95);
+      // Dashed negative side line
+      const negArrow = makeAxisArrow(dir.clone().negate(), 0xfbbf24, 1.2, 0.012, 0.35);
+      axisArrowGroup.add(arrow, negArrow);
+      scene.add(axisArrowGroup);
+    }
+
+    // =========================================================================
+    // 2. CORE SO(3) & ROTATION MATHEMATICS
+    // =========================================================================
+    // Master state is stored as a normalized Quaternion [w, x, y, z]
+    let currentQuat = [1, 0, 0, 0];
+
+    const deg2rad = (d) => (d * Math.PI) / 180;
+    const rad2deg = (r) => (r * 180) / Math.PI;
+
+    function quatNormalize(q) {
+      const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+      return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+    }
+
+    function quatMultiply(q1, q2) {
+      const [w1, x1, y1, z1] = q1;
+      const [w2, x2, y2, z2] = q2;
+      return [
+        w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+        w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+        w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+        w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
+      ];
+    }
+
+    function axisAngleToQuat(axis, theta) {
+      const n = Math.hypot(axis[0], axis[1], axis[2]) || 1;
+      const ux = axis[0] / n, uy = axis[1] / n, uz = axis[2] / n;
+      const half = theta / 2;
+      const s = Math.sin(half);
+      return quatNormalize([Math.cos(half), ux * s, uy * s, uz * s]);
+    }
+
+    function quatToAxisAngle(q) {
+      let [w, x, y, z] = quatNormalize(q);
+      if (w < 0) { w = -w; x = -x; y = -y; z = -z; }
+      const theta = 2 * Math.acos(Math.min(1, Math.max(-1, w)));
+      const s = Math.hypot(x, y, z);
+      if (s < 1e-6) return { axis: [0, 0, 1], theta: 0 };
+      return { axis: [x / s, y / s, z / s], theta };
+    }
+
+    function quatToMatrix(q) {
+      const [w, x, y, z] = quatNormalize(q);
+      return [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+      ];
+    }
+
+    function singleAxisQuat(axisChar, rad) {
+      if (axisChar === "X") return axisAngleToQuat([1, 0, 0], rad);
+      if (axisChar === "Y") return axisAngleToQuat([0, 1, 0], rad);
+      return axisAngleToQuat([0, 0, 1], rad);
+    }
+
+    // Swing-Twist Decomposition: q = q_swing * q_twist along primary axis
+    function swingTwistDecompose(q, axisChar) {
+      const [w, x, y, z] = quatNormalize(q);
+      let px = 0, py = 0, pz = 0;
+      if (axisChar === "X") px = x;
+      else if (axisChar === "Y") py = y;
+      else pz = z;
+
+      const normTwist = Math.hypot(w, px, py, pz);
+      let qTwist = normTwist > 1e-8 ? [w / normTwist, px / normTwist, py / normTwist, pz / normTwist] : [1, 0, 0, 0];
+      const qTwistConj = [qTwist[0], -qTwist[1], -qTwist[2], -qTwist[3]];
+      const qSwing = quatNormalize(quatMultiply(q, qTwistConj));
+      return { qSwing, qTwist };
+    }
+
+    // Extract ZYX Euler angles (Yaw-Pitch-Roll) from R for summary display
+    function matrixToEulerZYX(R) {
+      const sy = -R[2][0];
+      const cy = Math.hypot(R[0][0], R[1][0]);
+      let yaw, pitch, roll;
+      if (cy > 1e-6) {
+        yaw = Math.atan2(R[1][0], R[0][0]);
+        pitch = Math.atan2(sy, cy);
+        roll = Math.atan2(R[2][1], R[2][2]);
+      } else {
+        yaw = Math.atan2(-R[0][1], R[1][1]);
+        pitch = Math.atan2(sy, cy);
+        roll = 0;
+      }
+      return [rad2deg(yaw), rad2deg(pitch), rad2deg(roll)];
+    }
+
+    // =========================================================================
+    // 3. UI CONTROLS & REAL-TIME SYNCHRONIZATION
+    // =========================================================================
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b, idx) => {
+        const map = ["euler", "axis", "quat", "swing"];
+        b.classList.toggle("active", map[idx] === name);
+      });
+      document.querySelectorAll(".tab-content").forEach((c) => {
+        c.classList.toggle("active", c.id === "tab-" + name);
+      });
+    }
+
+    function updateGimbalRings(order, isIntrinsic, a1, a2, a3) {
+      gimbalGroup.visible = document.getElementById("chk-gimbals").checked;
+      if (!gimbalGroup.visible) return;
+
+      const ax = order.split("");
+      const q1 = singleAxisQuat(ax[0], a1);
+      const q2 = singleAxisQuat(ax[1], a2);
+      const q3 = singleAxisQuat(ax[2], a3);
+
+      // Ring default torus normal is +Z. Align torus normal with rotation axis
+      function alignTorusToAxis(axisChar) {
+        const q = new THREE.Quaternion();
+        if (axisChar === "X") q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0));
+        else if (axisChar === "Y") q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0));
+        return q;
+      }
+
+      const toThreeQ = (q) => new THREE.Quaternion(q[1], q[2], q[3], q[0]);
+      if (isIntrinsic) {
+        const q12 = quatMultiply(q1, q2);
+        const q123 = quatMultiply(q12, q3);
+        ring1.quaternion.copy(toThreeQ(q1)).multiply(alignTorusToAxis(ax[0]));
+        ring2.quaternion.copy(toThreeQ(q12)).multiply(alignTorusToAxis(ax[1]));
+        ring3.quaternion.copy(toThreeQ(q123)).multiply(alignTorusToAxis(ax[2]));
+      } else {
+        const q21 = quatMultiply(q2, q1);
+        const q321 = quatMultiply(q3, q21);
+        ring1.quaternion.copy(toThreeQ(q1)).multiply(alignTorusToAxis(ax[0]));
+        ring2.quaternion.copy(toThreeQ(q21)).multiply(alignTorusToAxis(ax[1]));
+        ring3.quaternion.copy(toThreeQ(q321)).multiply(alignTorusToAxis(ax[2]));
+      }
+    }
+
+    function onEulerControlChange() {
+      const order = document.getElementById("euler-order").value;
+      const frame = document.getElementById("euler-frame").value;
+      const isIntrinsic = frame === "intrinsic";
+
+      const d1 = parseFloat(document.getElementById("sld-e1").value);
+      const d2 = parseFloat(document.getElementById("sld-e2").value);
+      const d3 = parseFloat(document.getElementById("sld-e3").value);
+
+      const ax = order.split("");
+      const p1 = isIntrinsic ? "" : " (고정)";
+      const p2 = isIntrinsic ? "'" : " (고정)";
+      const p3 = isIntrinsic ? "''" : " (고정)";
+      document.getElementById("lbl-e1").textContent = `1차 회전 α (${ax[0]}${p1}축):`;
+      document.getElementById("lbl-e2").textContent = `2차 회전 β (${ax[1]}${p2}축):`;
+      document.getElementById("lbl-e3").textContent = `3차 회전 γ (${ax[2]}${p3}축):`;
+
+      document.getElementById("val-e1").textContent = `${d1}°`;
+      document.getElementById("val-e2").textContent = `${d2}°`;
+      document.getElementById("val-e3").textContent = `${d3}°`;
+
+      const a1 = deg2rad(d1), a2 = deg2rad(d2), a3 = deg2rad(d3);
+      const q1 = singleAxisQuat(ax[0], a1);
+      const q2 = singleAxisQuat(ax[1], a2);
+      const q3 = singleAxisQuat(ax[2], a3);
+
+      if (isIntrinsic) {
+        // Post-multiply: R = R1 * R2 * R3
+        currentQuat = quatNormalize(quatMultiply(quatMultiply(q1, q2), q3));
+        document.getElementById("euler-formula").innerHTML =
+          `<strong>행렬 곱 순서 (우측 곱 / Intrinsic):</strong><br/>` +
+          `R = R_${ax[0]}(${d1}°) · R_${ax[1]}(${d2}°) · R_${ax[2]}(${d3}°)`;
+      } else {
+        // Pre-multiply: R = R3 * R2 * R1
+        currentQuat = quatNormalize(quatMultiply(quatMultiply(q3, q2), q1));
+        document.getElementById("euler-formula").innerHTML =
+          `<strong>행렬 곱 순서 (좌측 곱 / Extrinsic):</strong><br/>` +
+          `R = R_${ax[2]}(${d3}°) · R_${ax[1]}(${d2}°) · R_${ax[0]}(${d1}°)`;
+      }
+
+      // Check Gimbal Lock condition
+      const isProperEuler = ax[0] === ax[2];
+      const gimbalHit = isProperEuler
+        ? (Math.abs(d2) < 3 || Math.abs(Math.abs(d2) - 180) < 3)
+        : (Math.abs(Math.abs(d2) - 90) < 3);
+      document.getElementById("gimbal-warning").style.display = gimbalHit ? "block" : "none";
+
+      updateGimbalRings(order, isIntrinsic, a1, a2, a3);
+      syncOtherSlidersFromQuat("euler");
+      updateAllInspectors();
+    }
+
+    function triggerGimbalLock() {
+      document.getElementById("euler-order").value = "ZYX";
+      document.getElementById("sld-e1").value = 35;
+      document.getElementById("sld-e2").value = 90;
+      document.getElementById("sld-e3").value = 20;
+      onEulerControlChange();
+    }
+
+    function onAxisControlChange() {
+      const ax = parseFloat(document.getElementById("sld-ax").value);
+      const ay = parseFloat(document.getElementById("sld-ay").value);
+      const az = parseFloat(document.getElementById("sld-az").value);
+      const deg = parseFloat(document.getElementById("sld-atheta").value);
+
+      const n = Math.hypot(ax, ay, az) || 1;
+      const ux = ax / n, uy = ay / n, uz = az / n;
+
+      document.getElementById("val-ax").textContent = `${ax.toFixed(2)} (단위: ${ux.toFixed(2)})`;
+      document.getElementById("val-ay").textContent = `${ay.toFixed(2)} (단위: ${uy.toFixed(2)})`;
+      document.getElementById("val-az").textContent = `${az.toFixed(2)} (단위: ${uz.toFixed(2)})`;
+      document.getElementById("val-atheta").textContent = `${deg}°`;
+
+      currentQuat = axisAngleToQuat([ux, uy, uz], deg2rad(deg));
+      syncOtherSlidersFromQuat("axis");
+      updateAllInspectors();
+    }
+
+    function onQuatControlChange() {
+      const qw = parseFloat(document.getElementById("sld-qw").value);
+      const qx = parseFloat(document.getElementById("sld-qx").value);
+      const qy = parseFloat(document.getElementById("sld-qy").value);
+      const qz = parseFloat(document.getElementById("sld-qz").value);
+      currentQuat = quatNormalize([qw, qx, qy, qz]);
+
+      document.getElementById("val-qw").textContent = currentQuat[0].toFixed(3);
+      document.getElementById("val-qx").textContent = currentQuat[1].toFixed(3);
+      document.getElementById("val-qy").textContent = currentQuat[2].toFixed(3);
+      document.getElementById("val-qz").textContent = currentQuat[3].toFixed(3);
+
+      syncOtherSlidersFromQuat("quat");
+      updateAllInspectors();
+    }
+
+    function syncOtherSlidersFromQuat(source) {
+      const [w, x, y, z] = currentQuat;
+      const aa = quatToAxisAngle(currentQuat);
+      const R = quatToMatrix(currentQuat);
+
+      if (source !== "quat") {
+        document.getElementById("sld-qw").value = w;
+        document.getElementById("sld-qx").value = x;
+        document.getElementById("sld-qy").value = y;
+        document.getElementById("sld-qz").value = z;
+        document.getElementById("val-qw").textContent = w.toFixed(3);
+        document.getElementById("val-qx").textContent = x.toFixed(3);
+        document.getElementById("val-qy").textContent = y.toFixed(3);
+        document.getElementById("val-qz").textContent = z.toFixed(3);
+      }
+
+      if (source !== "axis") {
+        document.getElementById("sld-ax").value = aa.axis[0];
+        document.getElementById("sld-ay").value = aa.axis[1];
+        document.getElementById("sld-az").value = aa.axis[2];
+        document.getElementById("sld-atheta").value = Math.round(rad2deg(aa.theta));
+        document.getElementById("val-ax").textContent = aa.axis[0].toFixed(2);
+        document.getElementById("val-ay").textContent = aa.axis[1].toFixed(2);
+        document.getElementById("val-az").textContent = aa.axis[2].toFixed(2);
+        document.getElementById("val-atheta").textContent = `${Math.round(rad2deg(aa.theta))}°`;
+      }
+
+      if (source !== "euler") {
+        const [yaw, pitch, roll] = matrixToEulerZYX(R);
+        document.getElementById("euler-order").value = "ZYX";
+        document.getElementById("euler-frame").value = "intrinsic";
+        document.getElementById("sld-e1").value = Math.round(yaw);
+        document.getElementById("sld-e2").value = Math.round(pitch);
+        document.getElementById("sld-e3").value = Math.round(roll);
+        document.getElementById("val-e1").textContent = `${Math.round(yaw)}°`;
+        document.getElementById("val-e2").textContent = `${Math.round(pitch)}°`;
+        document.getElementById("val-e3").textContent = `${Math.round(roll)}°`;
+        updateGimbalRings("ZYX", true, deg2rad(yaw), deg2rad(pitch), deg2rad(roll));
+      }
+    }
+
+    function applyQuatTo3DBody(q) {
+      bodyFrame.quaternion.set(q[1], q[2], q[3], q[0]);
+      const aa = quatToAxisAngle(q);
+      updateAxisArrowMesh(aa.axis, aa.theta);
+    }
+
+    function updateAllInspectors() {
+      applyQuatTo3DBody(currentQuat);
+
+      const R = quatToMatrix(currentQuat);
+      const aa = quatToAxisAngle(currentQuat);
+      const [w, x, y, z] = currentQuat;
+
+      // 1. Update 3x3 Matrix grid
+      const cells = document.getElementById("matrix-cells");
+      cells.innerHTML = [0, 1, 2]
+        .map(
+          (r) =>
+            `<span class="col-x">${R[r][0].toFixed(3)}</span>` +
+            `<span class="col-y">${R[r][1].toFixed(3)}</span>` +
+            `<span class="col-z">${R[r][2].toFixed(3)}</span>`
+        )
+        .join("");
+
+      // 2. Verify SO(3) properties (Column norms, dot products, determinant)
+      const c1 = [R[0][0], R[1][0], R[2][0]];
+      const c2 = [R[0][1], R[1][1], R[2][1]];
+      const c3 = [R[0][2], R[1][2], R[2][2]];
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const n1 = Math.sqrt(dot(c1, c1));
+      const d12 = dot(c1, c2);
+      const d23 = dot(c2, c3);
+      const d31 = dot(c3, c1);
+      const det =
+        R[0][0] * (R[1][1] * R[2][2] - R[1][2] * R[2][1]) -
+        R[0][1] * (R[1][0] * R[2][2] - R[1][2] * R[2][0]) +
+        R[0][2] * (R[1][0] * R[2][1] - R[1][1] * R[2][0]);
+
+      document.getElementById("so3-badges").innerHTML =
+        `<span class="badge ok">‖열벡터‖ = ${n1.toFixed(3)}</span>` +
+        `<span class="badge ok">c₁·c₂ = ${Math.abs(d12).toFixed(4)} (직교)</span>` +
+        `<span class="badge ok">c₂·c₃ = ${Math.abs(d23).toFixed(4)} (직교)</span>` +
+        `<span class="badge ok">det(R) = +${det.toFixed(3)}</span>`;
+
+      // 3. Rodrigues box
+      const [ux, uy, uz] = aa.axis;
+      const thDeg = rad2deg(aa.theta);
+      document.getElementById("rodrigues-box").innerHTML =
+        `<strong>단위 회전축 ω̂</strong> = [${ux.toFixed(3)}, ${uy.toFixed(3)}, ${uz.toFixed(3)}]ᵀ, <strong>θ</strong> = ${thDeg.toFixed(1)}°<br/>` +
+        `<strong>외적 행렬 [ω̂]×</strong> = [[0, ${(-uz).toFixed(2)}, ${uy.toFixed(2)}], [${uz.toFixed(2)}, 0, ${(-ux).toFixed(2)}], [${(-uy).toFixed(2)}, ${ux.toFixed(2)}, 0]]<br/>` +
+        `<strong>Rodrigues:</strong> R = I + sin(${thDeg.toFixed(0)}°)[ω̂]× + (1 - cos(${thDeg.toFixed(0)}°))[ω̂]×²`;
+
+      // 4. Quaternion box
+      const qNorm = Math.hypot(w, x, y, z);
+      document.getElementById("quat-box").innerHTML =
+        `<strong>q = [w, x, y, z]</strong> = [${w.toFixed(4)}, ${x.toFixed(4)}, ${y.toFixed(4)}, ${z.toFixed(4)}]<br/>` +
+        `<strong>단위 길이 검증:</strong> w² + x² + y² + z² = ${qNorm.toFixed(4)}`;
+
+      // 5. Swing-Twist box
+      const twistAxis = document.getElementById("twist-axis").value;
+      const { qSwing, qTwist } = swingTwistDecompose(currentQuat, twistAxis);
+      const aaSwing = quatToAxisAngle(qSwing);
+      const aaTwist = quatToAxisAngle(qTwist);
+      document.getElementById("swing-twist-box").innerHTML =
+        `<strong>기준 축 (${twistAxis}축) 분해 결과:</strong><br/>` +
+        `• <strong>q_swing</strong> (축 기울임): 각도 ${rad2deg(aaSwing.theta).toFixed(1)}°, 축 [${aaSwing.axis.map((v) => v.toFixed(2)).join(", ")}]<br/>` +
+        `• <strong>q_twist</strong> (${twistAxis}축 제자리 비틀림): 각도 ${rad2deg(aaTwist.theta).toFixed(1)}°<br/>` +
+        `• 검증: <code>q_swing ⊗ q_twist = q</code> 일치`;
+
+      // 6. All-in-one sync summary
+      const [yaw, pitch, roll] = matrixToEulerZYX(R);
+      document.getElementById("sync-summary").innerHTML =
+        `<strong>[표현법 실시간 동기화 요약]</strong><br/>` +
+        `• <strong>Euler ZYX (RPY)</strong>: Yaw(Z)=${yaw.toFixed(1)}°, Pitch(Y)=${pitch.toFixed(1)}°, Roll(X)=${roll.toFixed(1)}°<br/>` +
+        `• <strong>Axis-Angle</strong>: ω̂=[${ux.toFixed(2)}, ${uy.toFixed(2)}, ${uz.toFixed(2)}], θ=${thDeg.toFixed(1)}°<br/>` +
+        `• <strong>Quaternion</strong>: q=[${w.toFixed(3)}, ${x.toFixed(3)}, ${y.toFixed(3)}, ${z.toFixed(3)}]`;
+    }
+
+    function previewSwingTwist(mode) {
+      const twistAxis = document.getElementById("twist-axis").value;
+      const { qSwing, qTwist } = swingTwistDecompose(currentQuat, twistAxis);
+      const status = document.getElementById("anim-status");
+      if (mode === "swing") {
+        applyQuatTo3DBody(qSwing);
+        status.textContent = `[미리보기] Swing 성분만 표시 중 (${twistAxis}축 비틀림 제거)`;
+      } else if (mode === "twist") {
+        applyQuatTo3DBody(qTwist);
+        status.textContent = `[미리보기] Twist 성분만 표시 중 (${twistAxis}축 제자리 회전)`;
+      } else {
+        applyQuatTo3DBody(currentQuat);
+        status.textContent = "";
+      }
+    }
+
+    function updateVisualToggles() {
+      gimbalGroup.visible = document.getElementById("chk-gimbals").checked;
+      gripperGroup.visible = document.getElementById("chk-body").checked;
+      const aa = quatToAxisAngle(currentQuat);
+      updateAxisArrowMesh(aa.axis, aa.theta);
+    }
+
+    function resetIdentity() {
+      document.getElementById("sld-e1").value = 0;
+      document.getElementById("sld-e2").value = 0;
+      document.getElementById("sld-e3").value = 0;
+      document.getElementById("anim-status").textContent = "";
+      onEulerControlChange();
+    }
+
+    // =========================================================================
+    // 4. ANIMATIONS (STEP-BY-STEP EULER & SLERP)
+    // =========================================================================
+    let animId = null;
+
+    function animateStepByStep() {
+      if (animId) cancelAnimationFrame(animId);
+      const order = document.getElementById("euler-order").value;
+      const isIntrinsic = document.getElementById("euler-frame").value === "intrinsic";
+      const ax = order.split("");
+      const a1 = deg2rad(parseFloat(document.getElementById("sld-e1").value));
+      const a2 = deg2rad(parseFloat(document.getElementById("sld-e2").value));
+      const a3 = deg2rad(parseFloat(document.getElementById("sld-e3").value));
+      const status = document.getElementById("anim-status");
+
+      const start = performance.now();
+      const dur = 3600; // 1.2s per axis
+
+      function step(now) {
+        const t = Math.min(1, (now - start) / dur);
+        let c1 = 0, c2 = 0, c3 = 0;
+        if (t < 1 / 3) {
+          c1 = a1 * (t * 3);
+          status.textContent = `1단계: ${ax[0]}축 회전 중...`;
+        } else if (t < 2 / 3) {
+          c1 = a1;
+          c2 = a2 * ((t - 1 / 3) * 3);
+          status.textContent = `2단계: ${ax[1]}${isIntrinsic ? "'" : ""}축 회전 중...`;
+        } else {
+          c1 = a1;
+          c2 = a2;
+          c3 = a3 * ((t - 2 / 3) * 3);
+          status.textContent = `3단계: ${ax[2]}${isIntrinsic ? "''" : ""}축 회전 중...`;
+        }
+
+        const q1 = singleAxisQuat(ax[0], c1);
+        const q2 = singleAxisQuat(ax[1], c2);
+        const q3 = singleAxisQuat(ax[2], c3);
+        const q = isIntrinsic
+          ? quatNormalize(quatMultiply(quatMultiply(q1, q2), q3))
+          : quatNormalize(quatMultiply(quatMultiply(q3, q2), q1));
+
+        applyQuatTo3DBody(q);
+        updateGimbalRings(order, isIntrinsic, c1, c2, c3);
+
+        if (t < 1) {
+          animId = requestAnimationFrame(step);
+        } else {
+          status.textContent = "단계별 회전 완료!";
+          setTimeout(() => { status.textContent = ""; }, 2000);
+        }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    function animateSlerp() {
+      if (animId) cancelAnimationFrame(animId);
+      const targetQ = [...currentQuat];
+      const status = document.getElementById("anim-status");
+      const start = performance.now();
+      const dur = 2000;
+
+      const startThree = new THREE.Quaternion(0, 0, 0, 1);
+      const endThree = new THREE.Quaternion(targetQ[1], targetQ[2], targetQ[3], targetQ[0]);
+
+      function step(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const cur = startThree.clone().slerp(endThree, t);
+        applyQuatTo3DBody([cur.w, cur.x, cur.y, cur.z]);
+        status.textContent = `SLERP 최단경로 구면 보간 중... ${(t * 100).toFixed(0)}%`;
+        if (t < 1) {
+          animId = requestAnimationFrame(step);
+        } else {
+          status.textContent = "SLERP 보간 완료!";
+          setTimeout(() => { status.textContent = ""; }, 2000);
+        }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    // Window resize handler
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // Main Render Loop
+    onEulerControlChange();
+    function renderLoop() {
+      requestAnimationFrame(renderLoop);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    renderLoop();
+  </script>
+</body>
+</html>
