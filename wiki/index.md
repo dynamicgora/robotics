@@ -54,14 +54,28 @@ tags: [robotics, wiki, moc, index]
 - **과거에 공부한 내용을 복습하거나 찾을 때**:
   > `"내가 예전에 wiki에 정리해 둔 짐벌락/회전행렬 내용 읽고 요약해 줘"`
 
-### ② 옵시디언(Obsidian)에서 열기 & 다른 기기에서 보기
-1. **이 PC에서 열기**:
-   - Obsidian 실행 $\to$ **`폴더를 보관함으로 열기 (Open folder as vault)`** $\to$ `robotics_study/wiki` 폴더 선택
-   - 왼쪽 사이드바의 **그래프 뷰(Graph view)** 아이콘을 누르면 문서 간 `[[링크]]` 연결망을 한눈에 볼 수 있습니다.
-2. **다른 PC & 휴대폰에서 나만 보기 (동기화 방법)**:
-   - **Git / GitHub 연동 (무료)**: 다른 PC에서 저장소를 `git clone` 받아 `wiki` 폴더를 옵시디언으로 열거나, 옵시디언의 **Obsidian Git** 커뮤니티 플러그인을 설치하면 자동 `push / pull`이 가능합니다. *(※ 노트를 나만 보려면 저장소를 **Private**으로 설정하세요. 단, GitHub 무료 계정에서는 Private 전환 시 GitHub Pages 웹 호스팅이 꺼지므로, 3D 웹앱은 Public으로 두고 싶다면 `wiki` 폴더만 별도 Private 저장소로 분리할 수 있습니다.)*
-   - **클라우드 드라이브 (무료 · 비공개)**: 아이폰은 **iCloud Drive**, 안드로이드/윈도우는 **Google Drive / OneDrive**(FolderSync 앱 연동)에 보관함을 두면 본인 계정 기기끼리만 비공개 동기화됩니다.
-   - **Obsidian Sync (공식 유료)**: 옵시디언 공식 동기화를 쓰면 설정 없이 모든 PC·휴대폰에서 암호화되어 동기화됩니다.
+### ② 멀티 디바이스 스페이스 구성 (노트북 · 집 데스크탑 · 회사 맥북 · 갤럭시 탭 · 안드로이드 폰)
+
+Windows, macOS(맥북), 안드로이드(폰/갤럭시 탭)를 모두 쓰실 때는 **지금 구성한 GitHub(`dynamicgora/robotics`) 중심 구조**가 가장 안정적이고 강력합니다.
+
+1. **이 노트북 / 집 데스크탑(Windows) / 회사 맥북(macOS)**
+   - 새 컴퓨터에서 처음 세팅할 때 (터미널에서 1회 실행):
+     ```bash
+     git clone https://github.com/dynamicgora/robotics.git
+     ```
+   - **Obsidian 연결**: Obsidian 실행 $\to$ `Open folder as vault` $\to$ 클론 받은 `robotics/wiki` 폴더 선택
+   - **동기화 습관**:
+     - 공부 시작 전: `git pull` (다른 기기에서 작성한 최신 내용 가져오기)
+     - 공부 끝난 후: `git add . && git commit -m "study" && git push`
+     - 💡 *자동화 팁*: 옵시디언의 `설정(Settings) → 커뮤니티 플러그인(Community plugins)`에서 **`Obsidian Git`**을 설치해 두면, 명령어를 치지 않아도 옵시디언이 알아서 자동으로 `pull / commit / push` 해줍니다!
+
+2. **갤럭시 탭(Galaxy Tab) & 안드로이드 휴대폰**
+   - **3D 시뮬레이터 실습**: 크롬/삼성 인터넷 브라우저에서 **[https://dynamicgora.github.io/robotics/](https://dynamicgora.github.io/robotics/)** 접속
+   - **위키 노트 열람 (가장 간편)**: 구글 플레이스토어에서 **GitHub 공식 앱** 설치 $\to$ `dynamicgora/robotics` 저장소의 `wiki/index.md` 열기 (수식과 표가 깔끔하게 보임)
+   - **갤럭시 탭에서 옵시디언 앱으로 직접 노트 편집까지 할 때**:
+     - 플레이스토어에서 **Obsidian** 앱과 **GitSync**(무료 Git 동기화 앱)를 설치해 `dynamicgora/robotics`를 탭 내부 폴더에 연결하면, 갤럭시 탭 옵시디언에서 수정한 내용도 맥북·데스크탑과 그대로 동기화됩니다.
+   - **갤럭시 탭에서 Python 코딩까지 할 때 (GitHub Codespaces)**:
+     - 갤럭시 탭 브라우저에서 `https://github.com/dynamicgora/robotics`에 접속한 뒤, 초록색 **`<> Code`** 버튼 $\to$ **`Codespaces`** 탭에서 클라우드 컨테이너를 켜면, 탭 화면에서 VS Code와 Python 환경이 그대로 열려 코딩과 실행을 바로 할 수 있습니다!
 
 ### ③ GitHub에 백업하기 (터미널 명령어)
 ```powershell
