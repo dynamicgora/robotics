@@ -8,6 +8,10 @@
 robotics_study/
 ├── README.md
 ├── requirements.txt
+├── wiki/                     # LLM Wiki & Obsidian 호환 지식 베이스 (개념 노트 + 스터디 로그)
+│   ├── index.md
+│   ├── concepts/
+│   └── study_logs/
 ├── docs/                     # GitHub Pages 3D 웹 가상 실험실 (PC/모바일 브라우저 지원)
 │   └── index.html            # 3D 회전 & SO(3) 인터랙티브 시뮬레이터
 ├── 01_kinematics_dynamics/   # 기구학(FK/IK), 자코비안, 동역학(Euler-Lagrange)
