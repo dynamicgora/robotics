@@ -48,3 +48,27 @@ pip install -r requirements.txt
 2. **제어 이론 (`02_classical_control`)**: PID 튜닝, 선형화 + LQR, Luenberger 관측기, EKF/UKF 상태 추정.
 3. **최적 제어 (`03_optimal_and_mpc`)**: Quadratic Programming 기반 MPC, Whole-Body Control(WBC), iLQR/DDP.
 4. **물리 시뮬레이터 (`04_simulators`)**: MuJoCo(고정밀 접촉/동역학, 제어 및 RL 표준) 및 PyBullet(URDF 기반 빠른 프로토타이핑).
+
+---
+
+## 🧠 LLM Wiki & Obsidian 활용 가이드 (까먹었을 때 보는 곳)
+
+자세한 위키 대문과 노트 목록은 [`wiki/index.md`](wiki/index.md)에 있습니다.
+
+### 1. AI에게 위키 정리 시키는 명령어 예시
+공부하거나 대화를 나눈 뒤 아래처럼 말씀만 하시면 AI가 `wiki/concepts/`와 `wiki/study_logs/`에 자동으로 노트를 작성하고 목차를 연결합니다:
+- `"오늘 대화한 내용(질문과 깨달은 점)을 wiki에 정리해 줘"`
+- `"자코비안과 특이점에 대해 설명해주고 wiki/concepts에 새 노트로 추가해 줘"`
+- `"방금 만든 시뮬레이션 코드와 수식을 wiki에도 연결해서 기록해 줘"`
+
+### 2. 옵시디언(Obsidian)에서 열기
+- Obsidian 실행 $\to$ **`폴더를 보관함으로 열기 (Open folder as vault)`** $\to$ `robotics_study/wiki` 폴더 선택
+- 왼쪽 메뉴의 **그래프 뷰(Graph view)**를 누르면 개념 간 `[[양방향 링크]]` 연결망을 볼 수 있습니다.
+
+### 3. GitHub에 백업하기
+```powershell
+cd "c:\Users\gora8\Documents\Python Reference\python_proj\robotics_study"
+git add .
+git commit -m "Update study notes"
+git push
+```
